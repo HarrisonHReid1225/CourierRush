@@ -3,20 +3,19 @@ using UnityEngine.InputSystem;
 
 public class CarController : MonoBehaviour
 {
-    
-    float acceleration = 5f;
+    float acceleration = 6f;
     float deceleration = 5f;
-    float maxSpeed = 6f;
-
-    float turnSpeed = 200f;
+    float maxSpeed = 7f;
+    float turnSpeed = 220f;
 
     Rigidbody2D rb;
-
     Vector2 moveInput;
-
     float currentSpeed = 0f;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    // Multipliers updated by interactive environmental hazards
+    private float speedMultiplier = 1f;
+    private float turnMultiplier = 1f;
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -30,25 +29,42 @@ public class CarController : MonoBehaviour
     void FixedUpdate()
     {
         float moveAmount = moveInput.y;
+        float adjustedMaxSpeed = maxSpeed * speedMultiplier;
+
         if (moveAmount != 0)
         {
             currentSpeed += moveAmount * acceleration * Time.fixedDeltaTime;
-            currentSpeed = Mathf.Clamp(currentSpeed, -maxSpeed, maxSpeed);
+            currentSpeed = Mathf.Clamp(currentSpeed, -adjustedMaxSpeed, adjustedMaxSpeed);
         }
         else
         {
             currentSpeed = Mathf.MoveTowards(currentSpeed, 0, deceleration * Time.fixedDeltaTime);
         }
 
-        float turnAmount = -moveInput.x * turnSpeed * Time.fixedDeltaTime;
+        float turnAmount = -moveInput.x * (turnSpeed * turnMultiplier) * Time.fixedDeltaTime;
         rb.MoveRotation(rb.rotation + turnAmount);
 
         rb.linearVelocity = transform.up * currentSpeed;
     }
 
-    // Update is called once per frame
-    void Update()
+    public void ApplyModifiers(float speedMult, float turnMult)
     {
-        
+        speedMultiplier = speedMult;
+        turnMultiplier = turnMult;
+    }
+
+    public void ResetModifiers()
+    {
+        speedMultiplier = 1f;
+        turnMultiplier = 1f;
+    }
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        // Sudden momentum penalty on solid crashes
+        if (collision.gameObject.CompareTag("SolidObstacle"))
+        {
+            currentSpeed *= 0.15f;
+        }
     }
 }

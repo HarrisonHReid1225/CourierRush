@@ -8,10 +8,9 @@ public class TargetSpawner : MonoBehaviour
     public GameObject target;
     public WorldSpawner worldSpawner;
 
-    float minSpawnDistance = 10f;
-    float collectDistance = 1f;
+    float minSpawnDistance = 12f;
+    float collectDistance = 1.3f; 
     
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         Invoke(nameof(SpawnTargetInitial), 0.1f);
@@ -29,11 +28,7 @@ public class TargetSpawner : MonoBehaviour
         foreach (var kvp in worldSpawner.GetActiveChunks())
         {
             GameObject chunkObject = kvp.Value;
-
-            if (chunkObject == null)
-            {
-                continue;
-            }
+            if (chunkObject == null) continue;
 
             if (!ignoreDistance && Vector3.Distance(player.position, chunkObject.transform.position) < minSpawnDistance)
             {
@@ -41,11 +36,7 @@ public class TargetSpawner : MonoBehaviour
             }
 
             Tilemap road = chunkObject.transform.Find("Road")?.GetComponent<Tilemap>();
-
-            if (road == null)
-            {
-                continue;
-            }
+            if (road == null) continue;
             
             foreach (Vector3Int cellPosition in road.cellBounds.allPositionsWithin)
             {
@@ -67,24 +58,25 @@ public class TargetSpawner : MonoBehaviour
         target.SetActive(true);
     }
 
-    // Update is called once per frame
     void Update()
     {
-        if (target == null || player == null || worldSpawner == null)
-        {
-            return;
-        }
+        if (target == null || player == null || worldSpawner == null) return;
 
         float distance = Vector3.Distance(player.position, target.transform.position);
         
         if (distance < collectDistance)
         {
+            // Process the Delivery / Pickup event inside GameManager
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnTargetReached();
+            }
+            
             SpawnTarget(false);
             return;
         }
 
         Vector2Int targetCoord = worldSpawner.WorldToGrid(target.transform.position);
-
         if (!worldSpawner.IsChunkActive(targetCoord))
         {
             SpawnTarget(false);
